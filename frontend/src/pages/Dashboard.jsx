@@ -6,6 +6,7 @@ import axios from 'axios';
 const Dashboard = () => {
   const [markers, setMarkers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [filters, setFilters] = useState({
     OSINT: true,
     HUMINT: true,
@@ -15,12 +16,15 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchMarkers = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/get-markers');
+        setError(null);
+        // Using relative URL to hit the unified deployed router automatically
+        const response = await axios.get('/api/get-markers');
         if (response.data && response.data.success) {
           setMarkers(response.data.data);
         }
       } catch (error) {
         console.error('Error fetching markers:', error);
+        setError("Failed to fetch intelligence data. Please ensure the Node.js backend is running correctly.");
       } finally {
         setLoading(false);
       }
@@ -66,6 +70,19 @@ const Dashboard = () => {
         </div>
       </div>
       
+      {/* Error and Loading States */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl shadow-sm text-sm" role="alert">
+          <p className="font-semibold px-2">{error}</p>
+        </div>
+      )}
+      
+      {loading && !error && (
+        <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-xl shadow-sm text-sm animate-pulse flex items-center" role="status">
+          <p className="font-semibold px-2">Synchronizing with live intelligence layers...</p>
+        </div>
+      )}
+
       {/* Example Stats Row */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <div className="bg-white overflow-hidden shadow-sm rounded-xl border border-gray-100 p-5">
@@ -100,8 +117,8 @@ const Dashboard = () => {
       </div>
 
       {/* Dynamic Map Component */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 h-[500px] w-full isolate relative">
-        <MapViewer markers={filteredMarkers} loading={loading} />
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 h-[500px] w-full isolate relative overflow-hidden transition-opacity duration-300">
+        {!error && <MapViewer markers={filteredMarkers} loading={loading} />}
       </div>
 
     </div>
